@@ -21,6 +21,9 @@
 
 #define HELP_CMD		"info"
 
+#define _ANTIWALLHACK 0
+
+
 typedef struct gentity_s gentity_t;
 typedef struct gclient_s gclient_t;
 
@@ -1176,6 +1179,11 @@ extern	vmCvar_t	g_forceUniqueNames;
 extern	vmCvar_t	g_allowFreeTeam;
 extern	vmCvar_t	g_shieldHitEffects;
 extern	vmCvar_t	g_dropAllItemsOnDeath;
+#if _ANTIWALLHACK
+extern	vmCvar_t	g_antiWallhack;
+extern	vmCvar_t	g_removeSpectatorPortals;
+
+#endif
 
 // extern	vmCvar_t	g_scorePlums;
 

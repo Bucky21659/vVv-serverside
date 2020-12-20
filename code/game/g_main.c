@@ -114,6 +114,12 @@ vmCvar_t	g_shieldHitEffects;
 vmCvar_t	g_dropAllItemsOnDeath;
 vmCvar_t	g_enableChatBubble;
 vmCvar_t	g_fixSaberSwitch;
+#if _ANTIWALLHACK
+vmCvar_t	g_antiWallhack;
+vmCvar_t	g_removeSpectatorPortals;
+#endif
+
+#endif
 
 int gDuelist1 = -1;
 int gDuelist2 = -1;
@@ -195,6 +201,11 @@ int gDuelist2 = -1;
 	{ &g_dropAllItemsOnDeath, "g_dropAllItemsOnDeath", "0", CVAR_VVV|CVAR_ARCHIVE, 0, qtrue, qfalse, "If enabled, players will drop consumable items in their inventory on death. 1: Drops items only - 2: Drops items and weapons" },
 	{ &g_enableChatBubble, "g_enableChatBubble", "1", CVAR_VVV, 0, qtrue, qfalse, "" },
 	{ &g_fixSaberSwitch, "g_fixSaberSwitch", "0", CVAR_VVV, 0, qfalse, qfalse, "Prevents instant saber attacks when a player switching away from another weapon while holding attack" },
+#if _ANTIWALLHACK
+	{ &g_antiWallhack, "g_antiWallhack", "0", CVAR_VVV, 0, qtrue, qfalse, "Experimental" },
+	{ &g_removeSpectatorPortals, "g_removeSpectatorPortals", "0", CVAR_VVV, 0, qtrue, qfalse, "Experimental" },
+#endif
+
 
 	{ &g_saberInterpolate, "g_saberInterpolate", "1", CVAR_ARCHIVE, 0, qtrue },
 
