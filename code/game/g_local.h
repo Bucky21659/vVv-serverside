@@ -315,6 +315,10 @@ struct gentity_s {
 	int			damageRedirectTo; //this entity number
 
 	gitem_t		*item;			// for bonus items
+
+#if _ANTIWALLHACK
+	int			antiWallhackUpdate;
+#endif
 };
 
 

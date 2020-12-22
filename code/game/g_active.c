@@ -2026,7 +2026,14 @@ void ClientThink_real( gentity_t *ent ) {
 	// perform once-a-second actions
 	ClientTimerActions( ent, msec );
 
+#if _ANTIWALLHACK
+	//if (!g_antiWallhack.integer || (level.time - ent->antiWallhackUpdate) >= 50) {
+		G_UpdateClientBroadcasts(ent);
+	//	ent->antiWallhackUpdate = level.time;
+	//}
+#else
 	G_UpdateClientBroadcasts ( ent );
+#endif
 
 	// DebugStuff("ClientThink_real end");
 }
