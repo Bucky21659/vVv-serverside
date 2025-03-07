@@ -1986,13 +1986,15 @@ ScoreIsTied
 qboolean ScoreIsTied( void ) {
 	int		a, b;
 
-	if ( level.numPlayingClients < 2 ) {
+	if ( level.numPlayingClients < 2 && !g_developer.integer ) {
 		return qfalse;
 	}
 
 	if ( g_gametype.integer >= GT_TEAM ) {
 		if (level.CTF3ModeActive) {
-			if (level.teamScores[TEAM_RED] == level.teamScores[TEAM_BLUE] && level.teamScores[TEAM_RED] == level.teamScores[TEAM_FREE] && level.teamScores[TEAM_BLUE] == level.teamScores[TEAM_FREE])
+			if (level.teamScores[TEAM_RED] == level.teamScores[TEAM_BLUE]
+				&& level.teamScores[TEAM_RED] == level.teamScores[TEAM_FREE]
+				&& level.teamScores[TEAM_BLUE] == level.teamScores[TEAM_FREE])
 				return qtrue;
 		}
 		else {
