@@ -2416,6 +2416,24 @@ static void Cmd_AfkList_f (gentity_t *sendto) {
 	}
 }
 
+static void Cmd_ListPlayerFPS(gentity_t *ent) {
+	int i;
+	gclient_t *cl;
+	for (i = 0, cl = level.clients; i < MAX_CLIENTS; i++, cl++) {
+		if (!cl || cl->pers.connected == CON_DISCONNECTED)
+			continue;
+
+		if (!g_entities[i].inuse || (g_entities[i].r.svFlags & SVF_BOT))
+			continue;
+
+		if (G_SkipClient(cl, TEAM_PLAYING) || !cl->sess.pmoveMsec)
+			continue;
+
+		G_SendClientPrint(ent - g_entities, "%s" S_COLOR_WHITE " - FPS %i msec %i\n",
+			G_ClientNameWithPrefix(&g_entities[i], 20), (1000 / cl->sess.pmoveMsec), cl->sess.pmoveMsec);
+	}
+}
+
 //Stuff from openJK
 #define CMD_NOINTERMISSION		(1<<0)
 #define CMD_CHEAT				(1<<1)
@@ -2460,6 +2478,7 @@ clientCommand_t clientCommands[] = {
 	{ "ignoreclear", "", "Remove all players from your ignorelist.", Cmd_IgnoreClear_f, 0 },
 	{ "altf", "", "Toggle being able to use alt-attack to spec the previous player.", Cmd_AltFolow_f, CMD_NOINTERMISSION },
 	{ "afk", "", "See a list of players who haven't touched any buttons lately.", Cmd_AfkList_f, CMD_NOINTERMISSION },
+	{ "showfps", "", "List all players with their current calculated FPS.", Cmd_ListPlayerFPS, CMD_NOINTERMISSION },
 	{ "gods",	NULL, NULL, Cmd_Gods_f, CMD_CHEAT|CMD_ALIVE|CMD_NOINTERMISSION },
 	{ HELP_CMD, "", NULL/*"Display this list."*/, Cmd_Help_f, 0 },
 };
