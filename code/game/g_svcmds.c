@@ -1219,13 +1219,41 @@ int clientafkcmp( const void *a, const void *b ) {
 	return (*c2)->client->pers.lastActionTime - (*c1)->client->pers.lastActionTime;
 }
 
-static void Svcmd_Pausegame_f (void) {
+static void Svcmd_UnpauseGame_f(void) {
+	int delay = UNPAUSE_COUNTDOWN;
+	//trap_Cvar_Set( PAUSEGAME_CVARNAME, "0");
+
+	if ( !g_pauseGame.integer )
+		return;
+
+	//instead of unpausing immediately, count down so players can prepare
+	if (trap_Argc() >= 2) {
+		delay = atoi(G_Argv(1)) * 1000;
+
+		if (delay < 0)
+			delay = UNPAUSE_COUNTDOWN;
+		else if (delay > 10000)
+			delay = 10000;
+	}
+
+	level.unpauseTime = level.time + delay;	//when level.time hits this, unpause!
+
+	G_SendClientCenterPrint(-1, "Game was unpaused by admin.");
+}
+
+static void Svcmd_PauseGame_f( void ) {
+	if ( g_pauseGame.integer )
+		return;
+
 	trap_Cvar_Set( PAUSEGAME_CVARNAME, "1" );
 	G_SendClientCenterPrint(-1, "Game was paused by admin.");
 }
-static void Svcmd_Unpausegame_f (void) {
-	trap_Cvar_Set( PAUSEGAME_CVARNAME, "0");
-	G_SendClientCenterPrint(-1, "Game was unpaused by admin.");
+
+static void Svcmd_PauseToggle_f(void) {
+	if ( g_pauseGame.integer )
+		Svcmd_UnpauseGame_f();
+	else
+		Svcmd_PauseGame_f();
 }
 
 #define AFK_SECONDS		10
@@ -1343,8 +1371,9 @@ static const gameAdminCommand_t G_AdminGameCommands[] = {
     { "cp", NULL, "<text>", "Send a message to all clients that will be displayed in center of the screen", Svcmd_CenterPrint_f },
     { "poll", "vote", "<question>", "Start a poll", Svcmd_Poll_f },
     { "afk", NULL, "", "See a list of clients who haven't touched any buttons for a while", Svcmd_AfkList_f },
-	{ "pause", "pausegame", "", "Pause the game", Svcmd_Pausegame_f },
-	{ "unpause", "unpausegame", "", "Unpause the game", Svcmd_Unpausegame_f },
+	{ "pause", "pausegame", "", "Pause the game", Svcmd_PauseGame_f },
+	{ "unpause", "unpausegame", "", "Unpause the game", Svcmd_UnpauseGame_f },
+	{ "togglepause", NULL, "", "Pause/Resume the game", Svcmd_PauseToggle_f },
 
 	#ifdef DEBUGFPS
 	{ "fps", NULL, "[reset]", "See what fps the server is currently running at to see if it can hold up to the sv_fps value.", Svcmd_FPS_f},
