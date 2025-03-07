@@ -1278,9 +1278,16 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 	if (ent->client->sess.amflags & AMFLAG_MUTED) {
 		trap_SendServerCommand( ent - g_entities, "cp \"You are muted.\"" );
 		return;
-	} else if ( (ent->client->sess.amflags & AMFLAG_MUTED_PUBONLY) && mode != SAY_TEAM) {
-		trap_SendServerCommand( ent - g_entities, "cp \"You can only talk in team chat.\"" );
-		return;
+	} else if (mode != SAY_TEAM && ((ent->client->sess.amflags & AMFLAG_MUTED_PUBONLY) || (level.matchStarted && ent->client->sess.sessionTeam == TEAM_SPECTATOR))) {
+		if (level.matchStarted && mode == SAY_TELL && target && target->client) {
+			if (target->client->sess.sessionTeam != TEAM_SPECTATOR) {
+				trap_SendServerCommand( ent - g_entities, "cp \"You can only talk in team chat.\"" );
+				return;
+			}
+		}
+		else if (!g_pauseGame.integer) {
+			mode = SAY_TEAM;
+		}
 	}
 
 	switch ( mode ) {
@@ -1394,6 +1401,13 @@ static void Cmd_Tell_f( gentity_t *ent ) {
 
 	G_LogPrintf( "tell: \"%s\" (%d) to \"%s\" (%d): \"%s\"\n",
 		ent->client->pers.netnameClean, ent-g_entities, target->client->pers.netnameClean, target-g_entities, p );
+
+	if (level.matchStarted && target && target->client) {
+		if (target->client->sess.sessionTeam != TEAM_SPECTATOR) {
+			trap_SendServerCommand(ent - g_entities, "cp \"You can only talk in team chat.\"");
+			return;
+		}
+	}
 
 	G_Say( ent, target, SAY_TELL, p );
 	// don't tell to the player self if it was already directed to this player

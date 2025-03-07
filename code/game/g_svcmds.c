@@ -1028,6 +1028,52 @@ static void Svcmd_ScrambleTeams_f(void)
 	trap_SendServerCommand(-1, "print \"Teams were scrambled.\n\"");
 }
 
+static void Svcmd_EndMatch_f(void) {
+	gclient_t *client = NULL;
+	level.matchStarted = qfalse;
+	level.lockedTeams = 0;
+
+	trap_Cvar_Set("g_startMatch", "0");
+	G_SendClientPrint(-1, "Teams are now unlocked.\nMATCH END\n");
+	G_SendClientCenterPrint(-1, "MATCH END");
+}
+
+static void Svcmd_StartMatch_f(void) {
+	int delay = 30;
+
+	if (level.warmupTime > 0) {
+		Svcmd_EndMatch_f();
+		return;
+	}
+
+	if (trap_Cvar_VariableIntegerValue("g_startMatch")) {
+		Svcmd_EndMatch_f();
+		G_Printf("Match canceled!\n");
+		return;
+	}
+
+	if (trap_Argc() >= 2)
+	{
+		char buf[16] = { 0 };
+		trap_Argv(1, buf, sizeof(buf));
+		if (VALIDSTRING(buf))
+			delay = atoi(buf);
+	}
+
+	trap_Cvar_Set("g_startMatch", "1");
+	level.lockedTeams = ((1<<TEAM_RED)|(1<<TEAM_BLUE));
+	if (level.CTF3ModeActive) {
+		level.lockedTeams |= (1<<TEAM_FREE);
+		G_SendClientPrint(-1, "All teams are now locked.\n");
+	}
+	else {
+		G_SendClientPrint(-1, "Teams " S_COLOR_RED "RED" S_COLOR_WHITE " and " S_COLOR_BLUE "BLUE" S_COLOR_WHITE " are now locked.\n");
+	}
+	if (delay >= 6) G_SendClientCenterPrint(-1, "MATCH LIVE AFTER RESTART");
+
+	trap_SendConsoleCommand(EXEC_APPEND, va("map_restart %i", delay));
+}
+
 static void Svcmd_Poll_f (void) {
 	char buf[256];
 	int i;
@@ -1268,6 +1314,9 @@ static const gameAdminCommand_t G_AdminGameCommands[] = {
 	{ "swapteams", "swapteam", "", "Teams RED and BLUE will be swapped", Svcmd_SwapTeams_f },
 
 	{ "scrambleteams", "scrambleteams", "", "Scrambles teams RED and BLUE", Svcmd_ScrambleTeams_f },
+
+	{ "match_start", "StartMatch", "delay", "Locks teams, mutes spectators, and restarts map after a 30 second countdown", Svcmd_StartMatch_f },
+	{ "match_end", "EndMatch", "", "Unlocks teams and unmutes spectators", Svcmd_EndMatch_f },
 
     { "cp", NULL, "<text>", "Send a message to all clients that will be displayed in center of the screen", Svcmd_CenterPrint_f },
     { "poll", "vote", "<question>", "Start a poll", Svcmd_Poll_f },

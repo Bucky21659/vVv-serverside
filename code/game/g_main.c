@@ -131,6 +131,8 @@ int gDuelist2 = -1;
 	{ &g_restarted, "g_restarted", "0", CVAR_ROM, 0, qfalse  },
 	{ NULL, "sv_mapname", "", CVAR_SERVERINFO | CVAR_ROM, 0, qfalse  },
 
+	{ NULL, "g_startMatch", "0", CVAR_ROM, qfalse, qfalse },
+
 	// latched vars
 	{ &g_gametype, "g_gametype", "0", CVAR_SERVERINFO | CVAR_USERINFO | CVAR_LATCH, 0, qfalse  },
 	{ &g_MaxHolocronCarry, "g_MaxHolocronCarry", "3", /* CVAR_SERVERINFO | */ CVAR_USERINFO | CVAR_LATCH, 0, qfalse  },
@@ -807,6 +809,7 @@ void G_InitClientCommands (void);
 
 void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	int					i;
+	qboolean matchStart = qfalse;
 
 	B_InitAlloc(); //make sure everything is clean
 
@@ -854,6 +857,11 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	G_ProcessIPBans();
 
 	G_InitMemory();
+
+	if (trap_Cvar_VariableIntegerValue("g_startMatch")) {
+		trap_Cvar_Set("g_startMatch", "0");
+		if (restart) matchStart = qtrue;
+	}
 
 	// set some level globals
 	memset( &level, 0, sizeof( level ) );
@@ -986,6 +994,15 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 	G_RemapTeamShaders();
 
 	G_InitClientCommands();
+
+	if (matchStart) {
+		level.lockedTeams = ((1<<TEAM_RED)|(1<<TEAM_BLUE));
+		if (level.CTF3ModeActive) level.lockedTeams |= (1<<TEAM_FREE);
+		//G_SendClientPrint(-1, "Both teams are now locked.\n");
+		G_SendClientPrint(-1, "MATCH START\n");
+		G_SendClientCenterPrint(-1, "MATCH START");
+		level.matchStarted = 2;
+	}
 }
 
 
@@ -2565,6 +2582,13 @@ void G_RunFrame( int levelTime ) {
 	// get any cvar changes
 	G_UpdateCvars();
 
+	if (level.matchStarted == 2) {
+		if ((level.time - level.startTime) > 1500) {
+			//G_SendClientPrint(-1, "Teams " S_COLOR_RED "RED" S_COLOR_WHITE " and " S_COLOR_BLUE "BLUE" S_COLOR_WHITE " are now locked.\n");
+			G_SendClientCenterPrint(-1, "MATCH START");
+			level.matchStarted = qtrue;
+		}
+	}
 
 	//
 	// go through all allocated objects

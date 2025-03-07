@@ -693,6 +693,7 @@ typedef struct {
 	int			portalSequence;
 
 	qboolean	CTF3ModeActive; //Set to true when a map that supports 3 teams has been loaded, uses TEAM_FREE for 3rd team.
+	int			matchStarted; //1 means match is live, 2 is to signal to print the MATCH STARTED string 1.5 seconds after game start
 } level_locals_t;
 
 
