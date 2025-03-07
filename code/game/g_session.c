@@ -120,6 +120,8 @@ void G_InitSessionData( gclient_t *client, char *userinfo, qboolean isBot ) {
 	sess->ignoredclients = 0;
 	sess->amflags = AMFLAG_ALTFOLLOW;		//now enabled by default.
 	sess->pmoveMsec = 0;
+	sess->pmoveMsecIndex = 0;
+	Com_Memset(&sess->pmoveMsecHistory, 0, sizeof(sess->pmoveMsecHistory));
 
 	// initial team determination
 	if ( g_gametype.integer >= GT_TEAM ) {

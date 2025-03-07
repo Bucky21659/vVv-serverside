@@ -2140,6 +2140,8 @@ void ClientDisconnect( int clientNum ) {
 	level.clients[i].sess.ignoredclients = 0;
 	level.clients[i].sess.amflags = 0;
 	level.clients[i].sess.pmoveMsec = 0;
+	level.clients[i].sess.pmoveMsecIndex = 0;
+	Com_Memset(&level.clients[i].sess.pmoveMsecHistory, 0, sizeof(level.clients[i].sess.pmoveMsecHistory));
 
 	// send effect if they were completely connected
 	if ( ent->client->pers.connected == CON_CONNECTED

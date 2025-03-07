@@ -22,7 +22,7 @@ extern	vmCvar_t	g_enableChatBubble;
 extern	vmCvar_t	g_fixSaberSwitch;
 #endif
 
-#define BLOCK333_MS		4 //was 5  MINIMUM MSEC  - 250FPS physics are allowed as they are nearly identical to 125FPS
+#define BLOCK333_MS		4 //was 5  MINIMUM MSEC  - 250FPS physics are allowed as its identical jump height to 125FPS
 //val of 4 = maximum fps allowed is 250
 // movement parameters
 
@@ -345,7 +345,7 @@ static void PM_Accelerate( vec3_t wishdir, float wishspeed, float accel ) {
 	// fix 333 fps in case cvar is set. (a value of 4 should fix 333 fps physics)
 	// also, we will only cancel acceleration in the air; walking around is still allowed.
 	if ( accel == pm_airaccelerate && !pm->pmove_fixed ) {
-		if (g_block333.integer && pml.msec < BLOCK333_MS)
+		if (g_block333.integer && !pm->pmove_float && pml.msec < BLOCK333_MS)
 			return;
 	}
 	#endif
@@ -1796,12 +1796,10 @@ static int PM_TryRoll( void )
 
 	if ( BG_SaberInAttack( pm->ps->saberMove ) || BG_SaberInSpecialAttack( pm->ps->torsoAnim )
 		|| BG_SpinningSaberAnim( pm->ps->legsAnim )
-		#if 0
-		|| (!pm->ps->clientNum&&PM_SaberInStart( pm->ps->saberMove )) )
-		#else
-		//fix roll client 0 bug
-		)
+		#if 0 //fix roll client 0 bug
+		|| (!pm->ps->clientNum&&PM_SaberInStart( pm->ps->saberMove ))
 		#endif
+		)
 	{//attacking or spinning (or, if player, starting an attack)
 		return 0;
 	}

@@ -378,6 +378,7 @@ typedef struct {
 // this is achieved by writing all the data to cvar strings at game shutdown
 // time and reading them back at connection time.  Anything added here
 // MUST be dealt with in G_InitSessionData() / G_ReadSessionData() / G_WriteSessionData()
+#define PMOVE_MSEC_AVERAGE 30
 typedef struct {
 	team_t				sessionTeam;
 	int					spectatorTime;		// for determining next-in-line to play
@@ -395,7 +396,9 @@ typedef struct {
 	unsigned char		ipb[4];		//bytes
 	unsigned int		ignoredclients;
 	int					amflags;
-	int					pmoveMsec;
+	int					pmoveMsec; //average over PMOVE_MSEC_AVERAGE clientThinks
+	int					pmoveMsecIndex; //this stuff doesn't belong in here, should move it to pers
+	int					pmoveMsecHistory[PMOVE_MSEC_AVERAGE];
 } clientSession_t;
 
 #define MAX_NETNAME			96	//increased from 36

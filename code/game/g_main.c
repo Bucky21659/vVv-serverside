@@ -165,9 +165,8 @@ int gDuelist2 = -1;
 
 	{ &g_synchronousClients, "g_synchronousClients", "0", CVAR_SYSTEMINFO, 0, qfalse  },
 
-
 	{ &g_pauseGame, PAUSEGAME_CVARNAME, "0", CVAR_VVV, 0, qfalse, qfalse, "Pauses the game, preventing players from moving, items from respawning, etc."  },
-	{ &g_block333, "g_block333", "1", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse, "Block air acceleration when using 333 fps." },
+	{ &g_block333, "g_block333", "1", CVAR_VVV|CVAR_SERVERINFO|CVAR_ARCHIVE, 0, qfalse, qfalse, "Block air acceleration when using 333 fps." },
 	{ &g_maxmsec, "g_maxmsec", "0", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse,
 		"This variable can be used to block low fps rolling. Example value of 22: rolls done with fps under 1000/22=45 will be blocked." },
 	{ &g_minefix, "g_minefix", "1", CVAR_VVV|CVAR_ARCHIVE, 0, qtrue, qfalse, "This setting is a fix to the behavior where mines that are dropped by a player always will have an ammo count of 3. There are several values:\n"

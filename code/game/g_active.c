@@ -648,7 +648,7 @@ qboolean ClientInactivityTimer( gclient_t *client ) {
 			//return qfalse;
 			if (client->sess.sessionTeam != TEAM_SPECTATOR && !(client->ps.pm_flags & PMF_FOLLOW)) {
 				SetTeam(&g_entities[client->ps.clientNum], "s");
-				G_SendClientPrint(-1, "%s was sent to spectate due to inactivity\n", client->pers.netname);
+				G_SendClientPrint(-1, "%s " S_COLOR_WHITE "was sent to spectate due to inactivity\n", client->pers.netname);
 				return qtrue;
 			}
 		}
@@ -1113,12 +1113,12 @@ static void G_HandleGenericCommand (gentity_t *ent, const byte gencmd) {
 	}
 }
 
-
+static int lastPmoveMsecPrintTime = 0;
 void ClientThink_real( gentity_t *ent ) {
 	gclient_t	*client;
 	pmove_t		pm;
 	int			oldEventSequence;
-	int			msec;
+	int			msec, total;
 	int			i;
 	usercmd_t	*ucmd;
 
@@ -1435,6 +1435,31 @@ void ClientThink_real( gentity_t *ent ) {
 	pm.gametype = g_gametype.integer;
 
 	VectorCopy( client->ps.origin, client->oldOrigin );
+
+	//calculate average pmove msec
+	client->sess.pmoveMsecHistory[client->sess.pmoveMsecIndex % PMOVE_MSEC_AVERAGE] = (pmove_fixed.integer ? pmove_msec.integer : msec);
+	client->sess.pmoveMsecIndex++;
+	total = 0;
+	for (i = 0; i < PMOVE_MSEC_AVERAGE; i++) {
+		total += client->sess.pmoveMsecHistory[i];
+	}
+	if (total <= PMOVE_MSEC_AVERAGE)
+		client->sess.pmoveMsec = (pmove_fixed.integer ? pmove_msec.integer : msec);
+	else
+		client->sess.pmoveMsec = total / PMOVE_MSEC_AVERAGE;
+
+	if ((g_block333.integer & 2) && (client->sess.amflags & AMFLAG_PLUGINDETECTED)) {
+		if (client->sess.pmoveMsec < 5 || client->sess.pmoveMsec > 25)
+			pm.pmove_float = 1;
+	}
+
+	if (g_developer.integer) {
+		if (g_developer.integer & 4) Com_Printf("client %i msec %i avg %i float %i\n", client->ps.clientNum, msec, client->sess.pmoveMsec, pmove_float);
+		if (client->ps.clientNum == 0 && (client->sess.amflags & AMFLAG_PLUGINDETECTED) && (pm.cmd.serverTime - lastPmoveMsecPrintTime) >= 1000) {
+			G_SendClientPrint(client->ps.clientNum, "msec %i avg %i float %i\n", msec, client->sess.pmoveMsec, pm.pmove_float);
+			lastPmoveMsecPrintTime = pm.cmd.serverTime;
+		}
+	}
 
 	if (level.intermissionQueued != 0 && g_singlePlayer.integer) {
 		if ( level.time - level.intermissionQueued >= 1000  ) {
