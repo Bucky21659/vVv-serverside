@@ -957,9 +957,10 @@ static void Svcmd_ScrambleTeams_f(void)
 {
 	gclient_t   *client = NULL;
 	gentity_t	*gent = NULL;
-	int			i, c;
 	//int			counts[TEAM_NUM_TEAMS] = {0};
 	int			players[MAX_CLIENTS] = {0};
+	int			i = 0, c = 0, m = 2;
+	char		*team = NULL;
 
 	if (g_gametype.integer < GT_TEAM) {
 		G_Printf("This command can only be used in team games.");
@@ -981,6 +982,9 @@ static void Svcmd_ScrambleTeams_f(void)
 		if (client->sess.sessionTeam == TEAM_RED || client->sess.sessionTeam == TEAM_BLUE) {
 			players[i] = i;
 		}
+		else if (level.CTF3ModeActive && client->sess.sessionTeam == TEAM_FREE) {
+			players[i] = i;
+		}
 		else {
 			players[i] = -1;
 		}
@@ -997,9 +1001,13 @@ static void Svcmd_ScrambleTeams_f(void)
 	}*/
 
 	//c = 0;
+	if (level.CTF3ModeActive)
+		m = 3;
 	for (i = 0; i < MAX_CLIENTS; i++)
 	{
-		if (players[i] < 0)
+		team = NULL;
+
+		if (players[i] < 0 || players[i] >= MAX_CLIENTS)
 			continue;
 
 		gent = &g_entities[players[i]];
@@ -1010,10 +1018,24 @@ static void Svcmd_ScrambleTeams_f(void)
 		if (!client || client->pers.connected == CON_DISCONNECTED || client->sess.sessionTeam == TEAM_SPECTATOR)
 			continue;
 
+		switch (i % m) {
+			default: //case 0: //??
+				team = "red";
+				break;
+			case 1:
+				team = "blue";
+				break;
+			case 2: //should only happen in 3 team ctf?
+				team = "yellow";
+				if (!level.CTF3ModeActive)
+					Com_Printf("this should only be happening in 3 team ctf %i %i %i %s....\n", i, m, (i % m), team);
+				break;
+		}
+
 		if (gent->r.svFlags & SVF_BOT)
-			SetTeam_Bot(gent, (i % 2) ? "red" : "blue");
+			SetTeam_Bot(gent, team);
 		else
-			SetTeam(gent, (i % 2) ? "red" : "blue");
+			SetTeam(gent, team);
 		/*c++;
 		if (gent->r.svFlags & SVF_BOT)
 			SetTeam_Bot(gent, (c % 2) ? "red" : "blue");
