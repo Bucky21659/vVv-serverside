@@ -4312,13 +4312,13 @@ void PmoveSingle (pmove_t *pmove) {
 		pml.msec = 200;
 	}
 
-	#if 1	// fix low fps/high fps rolls here, now pml.msec has been set
-	if ( !pm->pmove_fixed && BG_InRoll( pm->ps, pm->ps->legsAnim ) ) {
-		if ((g_maxmsec.integer && pml.msec > g_maxmsec.integer)) {
+#ifdef JK2_GAME // fix low fps/high fps rolls here, now pml.msec has been set
+	if ( g_maxmsec.integer && !pm->pmove_fixed && BG_InRoll( pm->ps, pm->ps->legsAnim ) ) {
+		if (pml.msec > g_maxmsec.integer) {
 			pm->ps->speed = 0;
 		}
 	}
-	#endif
+#endif
 
 
 	pm->ps->commandTime = pmove->cmd.serverTime;
@@ -4523,6 +4523,16 @@ void Pmove (pmove_t *pmove) {
 
 		msec = finalTime - pmove->ps->commandTime;
 
+#ifdef JK2_GAME
+		if ( !g_maxmsec.integer ) {//pmove->ps->stats[STAT_RACEMODE] ) { //Using float now
+			if ( msec > 8 ) {
+				if (BG_InRoll( pmove->ps, pmove->ps->legsAnim )) {
+					msec = 8;
+				}
+			}
+		}
+		else
+#endif
 		if ( pmove->pmove_fixed ) {
 			if ( msec > pmove->pmove_msec ) {
 				msec = pmove->pmove_msec;
