@@ -417,7 +417,7 @@ void Cmd_Kill_f( gentity_t *ent ) {
 	}
 
 	if (g_pauseGame.integer) {
-		trap_SendServerCommand( ent-g_entities, va("print \"Can't kill yourself while game is paused :----D\n\"") );
+		//trap_SendServerCommand( ent-g_entities, va("print \"Can't kill yourself while game is paused :----D\n\"") );
 		return;
 	}
 
@@ -1815,7 +1815,7 @@ const char *G_ClientNameWithPrefix (gentity_t *ent, const int maxNameChars) {
 	memset(&buf, 0, 256);
 
 	if (ent && ent->client)
-		Com_sprintf(buf, sizeof(buf), "%02d^%c) ^7 %s", ent - g_entities, col, maxNameChars > 0 ?
+		Com_sprintf(buf, sizeof(buf), "%02d^%c) " S_COLOR_WHITE " %s", ent - g_entities, col, maxNameChars > 0 ?
 			G_ClientNameFixedLength(ent, maxNameChars) :
 			ent->client->pers.netname);
 	else

@@ -571,8 +571,6 @@ void CalcViewAngle( playerState_t *ps, const usercmd_t *cmd, vec3_t out ) {
 G_UpdateCvars
 =================
 */
-extern qboolean pmovePausedgame;
-
 int pauseGameStartTime = 0;
 
 #ifdef DEBUGSTUFF
@@ -721,11 +719,12 @@ void G_UpdateCvars( void ) {
 							// G_LogPrintf("Pause stopped after %s.\n", pauseGameStartTime, G_MsToString(pauseDuration));
 							G_SendClientPrint(-1, "Pause ended after %s.\n", G_MsToString(pauseDuration));
 
-							level.startTime += pauseDuration;
+#if 0 //changed to do this every 1000ms when paused
 							//Roll back the time that cg_drawTimer shows
+							level.startTime += pauseDuration;
 							trap_SetConfigstring( CS_LEVEL_START_TIME, va("%i", level.startTime ) );
-
 							pauseGameStartTime = 0;
+#endif
 
 							//fix so times are correct on scoreboard. we dont wanna count time while game is paused
 							for (k = 0, ent = g_entities; k < MAX_CLIENTS; ++k, ++ent) {
@@ -2434,7 +2433,7 @@ static void G_CheckUnpause (void)
 
 	if (level.time >= level.unpauseTime) {
 		//time to unpause.
-		trap_SendConsoleCommand( EXEC_APPEND, PAUSEGAME_CVARNAME" 0\n");
+		trap_Cvar_Set( PAUSEGAME_CVARNAME, "0" );
 
 		//clear the "unpause in 1 sec" message.
 		G_SendClientCenterPrint( -1, " " );
@@ -2530,6 +2529,34 @@ void G_RunFrame( int levelTime ) {
 	level.framenum++;
 	level.previousTime = level.time;
 	level.time = levelTime;
+
+	//if ( level.pause.state != PAUSE_NONE ) {
+	if ( g_pauseGame.integer ) {
+		static int lastCSTime = 0;
+		int dt = level.time - level.previousTime;
+
+		// compensate for timelimit and warmup time
+		if ( level.warmupTime > 0 )
+			level.warmupTime += dt;
+		level.startTime += dt;
+
+		// floor start time to avoid time flipering
+		if ( (level.time - level.startTime) % 1000 >= 500 )
+			level.startTime += (level.time - level.startTime) % 1000;
+
+		// initial CS update time, needed!
+		if ( !lastCSTime )
+			lastCSTime = level.time;
+
+		// client needs to do the same, just adjust the configstrings periodically
+		// i can't see a way around this mess without requiring a client mod.
+		if ( lastCSTime < level.time - 1000 ) {
+			lastCSTime += 1000;
+			trap_SetConfigstring( CS_LEVEL_START_TIME, va( "%i", level.startTime ) );
+			if ( level.warmupTime > 0 )
+				trap_SetConfigstring( CS_WARMUP, va( "%i", level.warmupTime ) );
+		}
+	}
 
 	g_TimeSinceLastFrame = (level.time - g_LastFrameTime);
 
