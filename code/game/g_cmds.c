@@ -351,6 +351,48 @@ void Cmd_God_f (gentity_t *ent)
 	trap_SendServerCommand( ent-g_entities, va("print \"%s\"", msg));
 }
 
+/*
+==================
+Cmd_Gods_f
+
+Sets all clients to godmode
+
+argv(0) god
+==================
+*/
+void Cmd_Gods_f (gentity_t *ent)
+{
+	char	msg[MAX_STRING_CHARS];
+	int		i;
+	gentity_t *gent = NULL;
+	static qboolean gods = qfalse;
+
+	if ( !CheatsOk( ent ) ) {
+		return;
+	}
+
+	Q_strncpyz(msg, "godmode toggled on all clients: \n", sizeof(msg));
+	for (i = 0; i < MAX_GENTITIES; i++) {
+		gent = &g_entities[i];
+
+		if (!gent || !gent->inuse || !gent->client)
+			continue;
+
+		gent->flags ^= FL_GODMODE;
+
+		if (gent->client) {
+			Q_strcat(msg, sizeof(msg), gent->client->pers.netname);
+		}
+
+		if (!(gent->flags & FL_GODMODE))
+			Q_strcat(msg, sizeof(msg), S_COLOR_WHITE " godmode " S_COLOR_RED "OFF" S_COLOR_WHITE "\n");
+		else
+			Q_strcat(msg, sizeof(msg), S_COLOR_WHITE " godmode " S_COLOR_GREEN "ON" S_COLOR_WHITE "\n");
+	}
+
+	trap_SendServerCommand( ent-g_entities, va("print \"%s\"", msg));
+}
+
 
 /*
 ==================
@@ -2404,6 +2446,7 @@ clientCommand_t clientCommands[] = {
 	{ "ignoreclear", "", "Remove all players from your ignorelist.", Cmd_IgnoreClear_f, 0 },
 	{ "altf", "", "Toggle being able to use alt-attack to spec the previous player.", Cmd_AltFolow_f, CMD_NOINTERMISSION },
 	{ "afk", "", "See a list of players who haven't touched any buttons lately.", Cmd_AfkList_f, CMD_NOINTERMISSION },
+	{ "gods",	NULL, NULL, Cmd_Gods_f, CMD_CHEAT|CMD_ALIVE|CMD_NOINTERMISSION },
 	{ HELP_CMD, "", NULL/*"Display this list."*/, Cmd_Help_f, 0 },
 };
 
