@@ -1211,6 +1211,86 @@ static void Svcmd_DumpUser_f (void) {
 	G_Printf("%s\n",info);
 }
 
+#ifdef PLAYER_LOG
+static void Svcmd_Amlookup_f( void )
+{//Display list of players + clientNum + IP + admin
+	int              fLen = 0, count = 0, clientid = -1;
+	char             msg[1024-128] = {0}, strIP[48] = {0};//buf[80*1024], strIP[NET_ADDRSTRMAXLEN] = {0};
+	//static char buf[MAX_PLAYER_LOG_SIZE] = { 0 };
+	char *buf = level.playerLogBuffer;
+	char *p = NULL, *pch;
+	char last[64], *client = NULL;// , client[MAX_NETNAME];
+	fileHandle_t f;
+	qboolean multiple = qfalse;
+
+	//if (!G_AdminAllowed(ent, JAPRO_ACCOUNTFLAG_A_LOOKUP, qfalse, qfalse, "amLookup"))
+	//	return;
+
+	if (!g_playerLog.integer)
+		return;
+
+	if (trap_Argc() < 2) {
+		Com_Printf( "Usage: %s <client>\n", G_Argv(1) );
+		return;
+	}	
+
+	client = G_ConcatArgs(1);
+	clientid = G_FindPlayerFromString(client);
+
+	if (clientid == -1 || clientid == -2) {
+		Com_Printf("could not find player %s\n", client);
+		return;
+	}
+
+	fLen = trap_FS_FOpenFile(PLAYER_LOG, &f, FS_READ);
+	if (!f) {
+		Com_Printf ("ERROR: Couldn't load player logfile %s\n", PLAYER_LOG);
+		return;
+	}
+	
+	//if (fLen >= 80*1024) {
+	if (fLen >= MAX_PLAYER_LOG_SIZE) {
+		trap_FS_FCloseFile(f);
+		Com_Printf ("ERROR: Couldn't load player logfile %s, file is too large\n", PLAYER_LOG);
+		return;
+	}
+
+	Q_strncpyz(strIP, g_entities[clientid].client->sess.ip, sizeof(strIP));
+
+	p = strchr(strIP, ':');
+	if (p) //loda - fix ip sometimes not printing
+		*p = 0;
+
+	trap_FS_Read(buf, fLen, f);
+	buf[fLen] = 0;
+	trap_FS_FCloseFile(f);
+
+	pch = Q_strtok(buf, ";\n");
+
+	Q_strncpyz(last, pch, sizeof(last));
+
+	while (pch != NULL) {
+		if (!Q_stricmp(strIP, pch)) {
+			count++;
+			if (multiple) {
+				Q_strcat(msg, sizeof(msg), va("\n  " S_COLOR_WHITE "%s", last));
+			}
+			else {
+				Q_strcat(msg, sizeof(msg), va("" S_COLOR_WHITE "%s", last));
+			}
+			multiple = qtrue;
+		}
+		Q_strncpyz(last, pch, sizeof(last));
+		pch = Q_strtok(NULL, ";\n");
+	}
+
+	if (count)
+		Com_Printf(S_COLOR_CYAN "This players IP has used the following names on this server:\n  %s\n", msg);
+	else
+		Com_Printf(S_COLOR_CYAN "Found no other names used on this server with this player's IP address\n");
+}
+#endif
+
 int clientafkcmp( const void *a, const void *b ) {
 	const gentity_t **c1, **c2;
 
@@ -1382,10 +1462,12 @@ static const gameAdminCommand_t G_AdminGameCommands[] = {
 	{ "dump", NULL, "<client>", NULL, Svcmd_DumpUser_f },
 
     { "help", NULL, "", "Display this list of admin commands", Svcmd_Help_f },
-	#ifdef ANALYZE_BS
+#ifdef ANALYZE_BS
 	{ "bsr", NULL, "[client]", "examine a client's latest d/bs move", Svcmd_ListBS_f },
-	#endif
-
+#endif
+#ifdef PLAYER_LOG
+	{ "lookup", "lookup", "<client>", "List player names logged from the same IP address", Svcmd_Amlookup_f },
+#endif
     { "masterz", NULL, "", NULL, Svcmd_Servers_f },	//hack for setting sv_master cvars, which are readonly on jk2mv
     { "cvars", NULL, "", "Display a list of new command variables in the mod", Svcmd_Cvars_f },
 };

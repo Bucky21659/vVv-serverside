@@ -103,8 +103,12 @@ vmCvar_t	g_allowChatPause;
 vmCvar_t	g_logSecurity;
 vmCvar_t	g_logKills;
 vmCvar_t	g_logItems;
+#ifdef ANALYZE_BS
 vmCvar_t	g_logbs;
-
+#endif
+#ifdef PLAYER_LOG
+vmCvar_t	g_playerLog;
+#endif
 vmCvar_t	g_developer;
 vmCvar_t	g_allowFreeTeam;
 vmCvar_t	g_maxTeamSize;
@@ -180,10 +184,12 @@ int gDuelist2 = -1;
 	{ &g_logKills, "g_logKills", "1", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse  },
 	{ &g_logItems, "g_logItems", "1", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse  },
 
-	#ifdef ANALYZE_BS
+#ifdef ANALYZE_BS
 	{ &g_logbs, "g_logbs", "0", CVAR_ARCHIVE|CVAR_VVV, 0, qfalse, qfalse, "Log all d/bs events to disk"  },
-	#endif
-
+#endif
+#ifdef PLAYER_LOG
+	{ &g_playerLog, "g_playerLog", "0", CVAR_VVV|CVAR_ARCHIVE|CVAR_LATCH, 0, qfalse, qfalse, "Log player name/IP and allow lookup. 2 = allows amlookup client cmd" },
+#endif
 	{ &g_fairflag, "g_fairflag", "1", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse, "If the setting is enabled: in situations where more than one player is standing/touching a ctf flag, checks will be made to ensure that the guy standing closest to it will get/cap it, as an alternative to randomness deciding who should get it."  },
 	{ &g_allowChatPause, "g_allowChatPause", "0", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse, "Players not on spectator team can pause/unpause the game by using !pause and !unpause in chat."  },
 
@@ -918,6 +924,23 @@ void G_InitGame( int levelTime, int randomSeed, int restart ) {
 		G_Printf( "Not logging to disk.\n" );
 	}
 
+#ifdef PLAYER_LOG
+	if (g_playerLog.integer) {
+		i = trap_FS_FOpenFile( PLAYER_LOG, &level.playerLog, FS_APPEND_SYNC );
+		if ( level.playerLog ) {
+			G_Printf( "Logging to " PLAYER_LOG "\n" );
+
+			Com_Memset(&level.playerLogBuffer, 0, sizeof(level.playerLogBuffer));
+			level.playerLogBuffer[0] = '\0';
+			//trap_FS_Read(level.playerLogBuffer, i, level.playerLog);
+			i = 0;
+		}
+		else {
+			G_Printf( "WARNING: Couldn't open logfile: " PLAYER_LOG "\n" );
+		}
+	}
+#endif
+
 	G_LogWeaponInit();
 
 	G_InitWorldSession();
@@ -1028,11 +1051,19 @@ void G_ShutdownGame( int restart ) {
 		trap_FS_FCloseFile( level.logFileSecurity );
 	}
 
-	#ifdef ANALYZE_BS
+#ifdef ANALYZE_BS
 	if (level.bsLogFile) {
 		trap_FS_FCloseFile( level.bsLogFile );
 	}
-	#endif
+#endif
+
+#ifdef PLAYER_LOG
+	if ( g_playerLog.integer && level.playerLog ) {
+		trap_FS_FCloseFile( level.playerLog );
+		level.playerLog = 0;
+		level.playerLogBuffer[0] = '\0';
+	}
+#endif
 
 	// write all the client session data so we can get it back
 	G_WriteSessionData();

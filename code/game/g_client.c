@@ -928,6 +928,122 @@ team_t PickTeam( int ignoreClientNum ) {
 	//return TEAM_FREE;
 }
 
+#ifdef PLAYER_LOG
+void G_AddPlayerLog(char *name, char *strIP, char *guid) {
+	fileHandle_t f;
+	char string[128], string2[128], cleanName[MAX_NETNAME];
+	//static char buf[MAX_PLAYER_LOG_SIZE] = { 0 }; //, buf[80*1024];
+	char *buf = level.playerLogBuffer;
+	char *p = NULL;
+	int	fLen = 0;
+	//char *pch;
+	qboolean unique = qtrue;
+
+	if (!g_playerLog.integer)
+		return;
+
+	p = strchr(strIP, ':');
+	if (p) //loda - fix ip sometimes not printing
+		*p = 0;
+
+	if (!Q_stricmp(strIP, "") && !Q_stricmp(guid, "NOGUID")) //No IP or GUID info to be gained.. so forget it
+		return;
+
+	if (!VALIDSTRING(name) || !Q_stricmp(name, ""))
+		return;
+	if (!Q_stricmpn(name, "Padawan", 7) || !Q_stricmp(name, "scoreboard"))
+		return;
+
+	Q_strncpyz(cleanName, name, sizeof(cleanName));
+
+	Q_strlwr(cleanName);
+	Q_CleanStr(cleanName);
+
+	fLen = trap_FS_FOpenFile(PLAYER_LOG, &f, FS_READ);
+	if (!f) {
+		Com_Printf ("ERROR: Couldn't load player logfile %s\n", PLAYER_LOG);
+		return;
+	}
+	
+	//if (fLen >= 80*1024) {
+	if (fLen >= MAX_PLAYER_LOG_SIZE) {
+		trap_FS_FCloseFile(f);
+		Com_Printf ("ERROR: Couldn't load player logfile %s, file is too large\n", PLAYER_LOG);
+		return;
+	}
+
+	trap_FS_Read(buf, fLen, f);
+	buf[fLen] = 0;
+	trap_FS_FCloseFile(f);
+
+	Com_sprintf(string, sizeof(string), "%s;%s;%s", cleanName, strIP, "none"); //Store ip as char
+	/*pch = Q_strtok(buf, "\n");
+
+	while (pch != NULL) {
+		if (!Q_stricmp(string, pch)) {
+			unique = qfalse;
+			break;
+		}
+    	pch = Q_strtok(NULL, "\n");
+	}*/
+	//yea so the above isn't really working in jk2 for some reason
+	//some fallthru cases somehow weren't covered like when first client connects, i dont know
+	//this really should be rewritten to read the file line by line so we aren't trying to fill some huge buffer up with the contents,
+	//but i'm not quite sure how to do that without iteratively calling trap_FS_Read a billion times
+#if 0
+	{
+		qtime_t realTime;
+		p = strstr(buf, string);
+		if (VALIDSTRING(p)) {// || Q_stristr(buf, string)) {
+			unique = qfalse;
+		}
+
+		trap_RealTime(&realTime);
+		//Com_Printf("realTimeInt %i\n", realTimeInt);
+		Com_sprintf(string2, sizeof(string2), "%04i/%02i/%02i - %02i:%02i",
+			realTime.tm_year + 1900, realTime.tm_mon + 1, realTime.tm_mday + 1, realTime.tm_hour, realTime.tm_min);
+
+		//Com_Printf("string %s string2 %s\n", string, string2);
+		if (!unique) {
+			Com_Printf("p: \n %s \n", p);
+		}
+
+		Q_strcat(string, sizeof(string), string2);
+		if (unique) {
+			//Com_sprintf(string2, sizeof(string2), "%s\n", string);
+			Q_strcat(string, sizeof(string), "\n");
+			trap_FS_Write(string, strlen(string), level.playerLog);
+		}
+	}
+#else
+	if (strstr(buf, string)) {// || Q_stristr(buf, string)) {
+		unique = qfalse;
+	}
+
+	if (unique) {
+		Com_sprintf(string2, sizeof(string2), "%s\n", string);
+		trap_FS_Write(string2, strlen(string2), level.playerLog );
+	}
+#endif
+
+	//If line does not already exist, write it.
+
+	//ftell, fseek
+
+	//Check to see if IP already exists
+		//If so, check if username is same
+			//If not, update username (or add to it?)
+	
+		//If not, check if GUID exists
+			//If yes, update IP of guid, check to see if name is same
+				//If no, update username (or add to it)
+
+			//If not (no IP or guid), add entry.
+
+	//Somehow make this sorted..
+}
+#endif
+
 /*
 ===========
 ClientCheckName
@@ -1331,8 +1447,12 @@ void ClientUserinfoChanged( int clientNum, qboolean checkFlood ) {
 	else if ( oldname[0] && strcmp( oldname, client->pers.netname ) )
 		changedName = qtrue;
 
-	if (changedName)
+	if (changedName) {
 		G_LogPrintf( "ClientRename  %02d \"%s\" -> \"%s\" (%s)\n", clientNum, oldname, client->pers.netname, client->sess.ip );
+#ifdef PLAYER_LOG
+		G_AddPlayerLog(client->pers.netname, client->sess.ip, 0);
+#endif
+	}
 
 	// set max health
 	health = 100; //atoi( Info_ValueForKey( userinfo, "handicap" ) );
@@ -1538,6 +1658,12 @@ char *ClientConnect( int clientNum, qboolean firstTime, qboolean isBot ) {
 
 		StringToIP(OkRealIP, client->sess.ipb);	//save his ip bytes
 
+#ifdef PLAYER_LOG
+		//Q_strncpyz( client->sess.IP, tmpIP, sizeof( client->sess.IP ) );
+		if (g_playerLog.integer && ent && ent->client && !isBot)
+			G_AddPlayerLog(client->pers.netname, client->sess.ip, 0); //client->pers.guid);
+#endif
+
 		G_InitSessionData( client, userinfo, isBot );
 	}
 	G_ReadSessionData( client );
@@ -1729,6 +1855,11 @@ void ClientBegin( int clientNum, qboolean allowTeamReset ) {
 
 	// count current clients and rank for scoreboard
 	CalculateRanks();
+
+#ifdef PLAYER_LOG
+	if (g_playerLog.integer && !(ent->r.svFlags & SVF_BOT))
+		G_AddPlayerLog(client->pers.netname, client->sess.ip, 0);// client->pers.guid);
+#endif
 
 	G_ClearClientLog(clientNum);
 }

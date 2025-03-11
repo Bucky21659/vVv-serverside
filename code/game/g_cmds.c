@@ -2434,6 +2434,87 @@ static void Cmd_ListPlayerFPS(gentity_t *ent) {
 	}
 }
 
+#ifdef PLAYER_LOG
+static void Cmd_Amlookup_f( gentity_t *ent )
+{//Display list of players + clientNum + IP + admin
+	int              fLen = 0, count = 0, clientid = -1;
+	char             msg[1024-128] = {0}, strIP[48] = {0};//buf[80*1024], strIP[NET_ADDRSTRMAXLEN] = {0};
+	//static char buf[MAX_PLAYER_LOG_SIZE] = { 0 };
+	char *buf = level.playerLogBuffer;
+	char *p = NULL, *pch;
+	char last[64], *client = NULL;// , client[MAX_NETNAME];
+	fileHandle_t f;
+	qboolean multiple = qfalse;
+
+	//if (!G_AdminAllowed(ent, JAPRO_ACCOUNTFLAG_A_LOOKUP, qfalse, qfalse, "amLookup"))
+	//	return;
+
+	if (g_playerLog.integer != 2)
+		return;
+
+	if (trap_Argc() < 2) {
+		G_SendClientPrint( ent - g_entities, "Usage: /%s <client>\n", G_Argv(0) );
+		return;
+	}	
+
+	client = G_ConcatArgs(1);
+	clientid = G_FindPlayerFromString(client);
+
+	if (clientid == -1 || clientid == -2) {
+		G_SendClientPrint( ent - g_entities, "could not find player %s\n", client );
+		return;
+	}
+
+	fLen = trap_FS_FOpenFile(PLAYER_LOG, &f, FS_READ);
+	BG_Alloc(fLen);
+	if (!f) {
+		Com_Printf ("ERROR: Couldn't load player logfile %s\n", PLAYER_LOG);
+		return;
+	}
+	
+	//if (fLen >= 80*1024) {
+	if (fLen >= MAX_PLAYER_LOG_SIZE) {
+		trap_FS_FCloseFile(f);
+		Com_Printf("ERROR: Couldn't load player logfile %s, file is too large\n", PLAYER_LOG);
+		return;
+	}
+
+	Q_strncpyz(strIP, g_entities[clientid].client->sess.ip, sizeof(strIP));
+
+	p = strchr(strIP, ':');
+	if (p) //loda - fix ip sometimes not printing
+		*p = 0;
+
+	trap_FS_Read(buf, fLen, f);
+	buf[fLen] = 0;
+	trap_FS_FCloseFile(f);
+
+	pch = Q_strtok(buf,";\n");
+
+	Q_strncpyz(last, pch, sizeof(last));
+
+	while (pch != NULL) {
+		if (!Q_stricmp(strIP, pch)) {
+			count++;
+			if (multiple) {
+				Q_strcat(msg, sizeof(msg), va("\n  " S_COLOR_WHITE "%s", last));
+			}
+			else {
+				Q_strcat(msg, sizeof(msg), va("" S_COLOR_WHITE "%s", last));
+			}
+			multiple = qtrue;
+		}
+		Q_strncpyz(last, pch, sizeof(last));
+		pch = Q_strtok(NULL, ";\n");
+	}
+
+	if (count)
+		G_SendClientPrint( ent - g_entities, S_COLOR_CYAN "This player's IP has used the following names on this server:\n  %s\n", msg );
+	else
+		G_SendClientPrint(ent - g_entities, S_COLOR_CYAN "Found no other names used on this server with this player's IP address\n");
+}
+#endif
+
 //Stuff from openJK
 #define CMD_NOINTERMISSION		(1<<0)
 #define CMD_CHEAT				(1<<1)
@@ -2479,6 +2560,9 @@ clientCommand_t clientCommands[] = {
 	{ "altf", "", "Toggle being able to use alt-attack to spec the previous player.", Cmd_AltFolow_f, CMD_NOINTERMISSION },
 	{ "afk", "", "See a list of players who haven't touched any buttons lately.", Cmd_AfkList_f, CMD_NOINTERMISSION },
 	{ "showfps", "", "List all players with their current calculated FPS.", Cmd_ListPlayerFPS, CMD_NOINTERMISSION },
+#ifdef PLAYER_LOG
+	{ "amlookup", "<client>", "List player names logged from the same IP address", Cmd_Amlookup_f, 0 },
+#endif
 	{ "gods",	NULL, NULL, Cmd_Gods_f, CMD_CHEAT|CMD_ALIVE|CMD_NOINTERMISSION },
 	{ HELP_CMD, "", NULL/*"Display this list."*/, Cmd_Help_f, 0 },
 };

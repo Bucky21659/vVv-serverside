@@ -21,6 +21,11 @@
 
 #define HELP_CMD		"info"
 
+#define	PLAYER_LOG "players.log" //Name, IP, Guid
+#ifdef PLAYER_LOG
+#define	MAX_PLAYER_LOG_SIZE 128000 //80*1024 //lol
+#endif
+
 typedef struct gentity_s gentity_t;
 typedef struct gclient_s gclient_t;
 
@@ -592,9 +597,13 @@ typedef struct {
 
 	fileHandle_t	logFile;
 	fileHandle_t	logFileSecurity;
-	#ifdef ANALYZE_BS
+#ifdef ANALYZE_BS
 	fileHandle_t	bsLogFile;
-	#endif
+#endif
+#ifdef PLAYER_LOG
+	fileHandle_t	playerLog;
+	char			playerLogBuffer[MAX_PLAYER_LOG_SIZE];
+#endif
 
 	// store latched cvars here that we want to get at often
 	int			maxclients;
@@ -1171,8 +1180,12 @@ extern	vmCvar_t	g_logKills;
 extern	vmCvar_t	g_logItems;
 extern	vmCvar_t	g_fairflag;
 extern	vmCvar_t	g_allowChatPause;
+#ifdef ANALYZE_BS
 extern	vmCvar_t	g_logbs;
-
+#endif
+#ifdef PLAYER_LOG
+extern	vmCvar_t	g_playerLog;
+#endif
 extern	vmCvar_t	g_developer;
 extern	vmCvar_t	g_maxTeamSize;
 extern	vmCvar_t	g_suicideScorePenalty;
