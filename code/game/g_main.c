@@ -175,7 +175,7 @@ int gDuelist2 = -1;
 	"In addition, using a value of -1 or -2 will work the same way as 1 and 2, however, the ammo count will be a maximum of 3."
 	},
 
-	{ &g_moverfix, "g_moverfix", "1", CVAR_VVV|CVAR_ARCHIVE/* |CVAR_SERVERINFO */, 0, qfalse, qfalse, "If set, dead bodies will not block side doors in ctf_yavin."  },
+	{ &g_moverfix, "g_moverfix", "1", CVAR_VVV|CVAR_ARCHIVE/* |CVAR_SERVERINFO */, 0, qfalse, qfalse, "If set, dead bodies will not block side doors in ctf_yavin.  2 also stops blue mid doors from locking up"  },
 	{ &g_logSecurity, "g_logSecurity", "security.log", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse, "Log connects and disconnects to this file"  },
 	{ &g_logKills, "g_logKills", "1", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse  },
 	{ &g_logItems, "g_logItems", "1", CVAR_VVV|CVAR_ARCHIVE, 0, qfalse, qfalse  },

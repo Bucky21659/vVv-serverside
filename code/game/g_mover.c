@@ -633,7 +633,7 @@ void Use_BinaryMover( gentity_t *ent, gentity_t *other, gentity_t *activator ) {
 	}
 
 	// only partway up before reversing
-	if ( ent->moverState == MOVER_1TO2 ) {
+	if ( !(g_moverfix.integer & 2) && ent->moverState == MOVER_1TO2 ) {
 		total = ent->s.pos.trDuration;
 		partial = level.time - ent->s.pos.trTime;
 		if ( partial > total ) {
