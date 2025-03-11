@@ -1031,6 +1031,8 @@ void	QDECL Com_sprintf (char *dest, int size, const char *fmt, ...);
 void sprintf( char *dest, const char *fmt, ...) ;
 #endif
 
+char *Q_strtok(char *str, const char *delimiters);
+
 
 // mode parm for FS_FOpenFile
 typedef enum {
